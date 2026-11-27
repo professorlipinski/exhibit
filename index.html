@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three Objects, Up Close</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,500;1,400&family=Work+Sans:wght@400;500;600&display=swap">
+<style>
+/* VOICE: a quiet museum gallery, one object at a time
+   IDEA: a lit display case with numbered object labels
+   PICTURE: the scanned object itself with numbered pins on its surface
+   COLOUR and TYPE: dark earth ground, warm brass accent; Spectral + Work Sans
+   LAYOUT: object tabs, then the case; label panel beside on wide screens, below on phones */
+:root{color-scheme:light dark;--bg:light-dark(#eeebe6,#141210);--case:light-dark(#faf8f4,#1d1a17);--ink:light-dark(#1f1a15,#eee7df);--soft:light-dark(#655a4f,#b1a598);--accent:light-dark(#8a5a12,#e0a94a);--line:light-dark(#d8cfc4,#36302a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Work Sans",system-ui,sans-serif;overflow-x:clip}
+header{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,36px) max(4vw,14px) 0}
+h1{font:500 clamp(32px,4.4vw,46px)/1.05 Spectral,Georgia,serif;margin:0 0 6px;text-wrap:balance}
+.sub{font:italic 400 18px/1.4 Spectral,Georgia,serif;color:var(--soft);margin:0}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+button{font:500 15px "Work Sans",sans-serif;min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--line);background:var(--case);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button[aria-pressed=true]{background:var(--accent);color:var(--case);border-color:var(--accent)}
+main{max-width:1240px;margin:0 auto;padding:16px max(4vw,14px) 40px;display:grid;gap:clamp(14px,2.5vw,28px);grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}}
+.case{position:relative;background:radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--accent) 14%,var(--case)),var(--case) 70%);border:1px solid var(--line);border-radius:18px;overflow:hidden;height:min(72vh,720px);min-height:420px}
+model-viewer{position:absolute;inset:0;width:100%;height:100%;background:transparent}
+.pin{width:34px;height:34px;min-height:0;padding:0;border-radius:50%;border:2px solid var(--case);background:var(--accent);color:var(--case);font:600 15px "Work Sans",sans-serif;box-shadow:0 2px 8px rgb(0 0 0/.35);transition:opacity .2s}
+.pin[data-visible=false]{opacity:.35}
+.pin.on{outline:3px solid var(--ink);outline-offset:2px}
+.pin.new{background:var(--ink)}
+.tools{position:absolute;top:12px;right:12px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.tools button{background:color-mix(in srgb,var(--case) 85%,transparent);backdrop-filter:blur(6px)}
+.load{position:absolute;inset:auto 16px 16px 16px;display:grid;gap:8px;font-size:14px;color:var(--soft);transition:opacity .4s}
+.load.done{opacity:0;pointer-events:none}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--accent)}
+.panel{background:var(--case);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,2.5vw,28px);align-self:start}
+.panel h2{font:500 28px/1.1 Spectral,Georgia,serif;margin:0 0 4px}
+.lead{color:var(--soft);margin:0 0 16px}
+.card{border-top:1px solid var(--line);padding:14px 0 4px;min-height:96px}
+.card h3{margin:0 0 4px;font:600 17px "Work Sans",sans-serif}.card p{margin:0}
+ol{list-style:none;margin:14px 0 0;padding:0;border-top:1px solid var(--line)}
+ol button{width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;display:flex;gap:12px;align-items:center;padding:8px 0}
+ol button b{flex:none;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--case);display:grid;place-items:center;font-size:14px}
+ol button[aria-current=true]{font-weight:600}
+.edit{margin-top:18px;border-top:1px solid var(--line);padding-top:14px;font-size:14px;color:var(--soft)}
+.edit code{display:block;background:var(--bg);color:var(--ink);padding:10px;border-radius:8px;margin:8px 0;overflow-wrap:anywhere;font-size:13px}
+.note{font-size:13px;color:var(--soft);margin:14px 0 0}
+@media(prefers-reduced-motion:reduce){.pin,.load{transition:none}}
+</style>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.0.0/dist/model-viewer.min.js"></script>
+</head>
+<body>
+<header>
+  <h1>Three objects, up close</h1>
+  <p class="sub">Turn each object and tap the numbered pins to read about what you see.</p>
+  <div class="tabs" id="tabs" role="group" aria-label="Choose an object"></div>
+</header>
+<main>
+  <section class="case" aria-label="3D viewer">
+    <model-viewer id="mv" camera-controls touch-action="pan-y" interaction-prompt="none" shadow-intensity="0.8" shadow-softness="0.9"
+      interpolation-decay="120" ar ar-modes="webxr scene-viewer quick-look"></model-viewer>
+    <div class="tools">
+      <button id="spin" aria-pressed="false">Spin</button>
+      <button id="reset">Reset view</button>
+      <button id="add" aria-pressed="false">Add a label</button>
+    </div>
+    <div class="load" id="load"><span id="loadtxt">Loading…</span><div class="bar"><i id="fill"></i></div></div>
+  </section>
+  <aside class="panel">
+    <h2 id="oname"></h2>
+    <p class="lead" id="olead"></p>
+    <div class="card" id="card" aria-live="polite"><h3 id="ctitle"></h3><p id="ctext"></p></div>
+    <ol id="list"></ol>
+    <div class="edit" id="edit" hidden>
+      <p style="margin:0">Tap the model where the new label should go. Then copy this line into the labels list in <b>index.html</b>:</p>
+      <code id="code">Tap the model…</code>
+      <button id="copy">Copy</button> <span id="copied"></span>
+    </div>
+    <p class="note">Label text is a first draft to replace with your own notes. All labels live near the top of the script in index.html.</p>
+  </aside>
+</main>
+<script>
+{
+/* ===== Edit objects and labels here ===== */
+const OBJECTS=[
+ {id:'bottle',name:'Glass bottle',src:'/bottle/bottle.glb',lead:'Aqua glass with raised lettering.',labels:[
+  {pos:'0.0231 0.2012 -0.0326',normal:'0 1 0',title:'Lip and opening',text:'The top edge is where the bottle was sealed. Is it smooth or uneven? A rough, hand-finished lip can point to an older bottle.'},
+  {pos:'0.0225 0.1449 0.0085',normal:'-0.049 0.07 0.996',title:'Neck',text:'Follow the glass from the shoulder up to the lip. Can you see seams or ripples where the glass was shaped?'},
+  {pos:'0.0288 0.0751 0.0064',normal:'-0.042 0.054 0.998',title:'Lettering',text:'Raised letters run along one side (“PERKINS”). Turn the bottle to find them. What might the name tell us about what it held?'},
+  {pos:'0.0524 -0.0353 -0.0374',normal:'0 -1 0',title:'Open base',text:'The scanner could not capture the bottom, so the model is open here. The real base may carry a maker’s mark.'}]},
+ {id:'knife',name:'Iron knife',src:'/knife/knife.glb',lead:'Heavily rusted iron.',labels:[
+  {pos:'-0.0004 0.0504 -0.0109',normal:'0.057 0.974 0.217',title:'One end',text:'Which end was the blade and which was the handle? Compare the shape and thickness of the two ends.'},
+  {pos:'0.0012 -0.0004 0.0053',normal:'-0.211 0.387 0.897',title:'Rust crust',text:'Iron rusts into swollen, layered crusts. The knife’s true outline is hidden inside this shell.'},
+  {pos:'0.0062 -0.0472 -0.0108',normal:'-0.025 -0.993 0.116',title:'The other end',text:'Look for any trace of handle material, such as wood or bone, or for rivet holes.'}]},
+ {id:'shoe',name:'Shoe sole',src:'/shoe/shoe.glb',lead:'Worn, fragmentary sole with pieces of the upper.',labels:[
+  {pos:'0.13 0.0235 0.0418',normal:'0.723 -0.271 -0.635',title:'Toe or heel?',text:'Decide which end is the toe. Heels and toes wear differently: which end looks more worn down?'},
+  {pos:'-0.13 0.0047 -0.0565',normal:'-0.992 0.124 0.039',title:'The other end',text:'Compare this end with the first. What does the shape suggest about the foot that wore it?'},
+  {pos:'-0.0476 0.0461 -0.029',normal:'-0.048 0.997 0.052',title:'Curled pieces',text:'These raised fragments may be parts of the upper, or layers of the sole that separated as the shoe decayed.'},
+  {pos:'-0.0046 0.028 0.0014',normal:'0.536 0.843 -0.045',title:'Sole surface',text:'Look for stitching holes, nail holes or tread. They show how the shoe was made and repaired.'}]}
+];
+/* ======================================== */
+const $=id=>document.getElementById(id);
+const mv=$('mv'),tabs=$('tabs'),list=$('list'),load=$('load'),fill=$('fill'),txt=$('loadtxt'),ctitle=$('ctitle'),ctext=$('ctext');
+let cur=null,active=-1,adding=false;
+OBJECTS.forEach(o=>{const b=document.createElement('button');b.textContent=o.name;b.dataset.id=o.id;b.addEventListener('click',()=>show(o.id));tabs.appendChild(b)});
+function orbitFor(n){const [x,y,z]=n.split(' ').map(Number);const th=Math.atan2(x,z)*180/Math.PI;const ph=Math.acos(Math.max(-1,Math.min(1,y)))*180/Math.PI;return `${th.toFixed(1)}deg ${Math.max(20,Math.min(160,ph)).toFixed(1)}deg auto`}
+function select(i){
+  active=i;const l=cur.labels[i];
+  ctitle.textContent=(i+1)+'. '+l.title;ctext.textContent=l.text;
+  mv.querySelectorAll('.pin').forEach((p,k)=>p.classList.toggle('on',k===i));
+  list.querySelectorAll('button').forEach((b,k)=>b.setAttribute('aria-current',String(k===i)));
+  mv.cameraTarget=l.pos.split(' ').map(v=>v+'m').join(' ');mv.cameraOrbit=orbitFor(l.normal);
+}
+function show(id){
+  cur=OBJECTS.find(o=>o.id===id)||OBJECTS[0];active=-1;
+  tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.id===cur.id)));
+  $('oname').textContent=cur.name;$('olead').textContent=cur.lead;
+  ctitle.textContent='Tap a numbered pin';ctext.textContent='Or choose a label from the list below.';
+  mv.querySelectorAll('.pin').forEach(p=>p.remove());list.textContent='';
+  cur.labels.forEach((l,i)=>{
+    const p=document.createElement('button');p.className='pin';p.slot='hotspot-'+i;p.dataset.position=l.pos;p.dataset.normal=l.normal;p.dataset.visibilityAttribute='visible';
+    p.textContent=i+1;p.setAttribute('aria-label',l.title);p.addEventListener('click',e=>{e.stopPropagation();select(i)});mv.appendChild(p);
+    const li=document.createElement('li'),b=document.createElement('button'),n=document.createElement('b'),s=document.createElement('span');
+    n.textContent=i+1;s.textContent=l.title;b.append(n,s);b.addEventListener('click',()=>select(i));li.appendChild(b);list.appendChild(li);
+  });
+  load.classList.remove('done');fill.style.width='0';txt.textContent='Loading the '+cur.name.toLowerCase()+'…';
+  mv.src=cur.src;mv.cameraTarget='auto auto auto';mv.cameraOrbit='0deg 75deg auto';
+  try{history.replaceState(null,'','#'+cur.id)}catch(e){}
+}
+mv.addEventListener('progress',e=>{fill.style.width=(e.detail.totalProgress*100).toFixed(0)+'%'});
+mv.addEventListener('load',()=>load.classList.add('done'));
+mv.addEventListener('error',()=>{txt.textContent='This object could not load. Check that its page works on its own.';load.classList.remove('done')});
+const spin=$('spin');spin.addEventListener('click',()=>{const on=!mv.autoRotate;mv.autoRotate=on;spin.setAttribute('aria-pressed',String(on))});
+$('reset').addEventListener('click',()=>{mv.cameraTarget='auto auto auto';mv.cameraOrbit='0deg 75deg auto';mv.fieldOfView='auto'});
+const add=$('add'),edit=$('edit'),code=$('code');
+add.addEventListener('click',()=>{adding=!adding;add.setAttribute('aria-pressed',String(adding));edit.hidden=!adding});
+mv.addEventListener('click',e=>{
+  if(!adding)return;const hit=mv.positionAndNormalFromPoint(e.clientX,e.clientY);if(!hit)return;
+  const f=v=>[v.x,v.y,v.z].map(n=>n.toFixed(4)).join(' ');const pos=f(hit.position),nor=f(hit.normal);
+  code.textContent=`{pos:'${pos}',normal:'${nor}',title:'New label',text:'Write your note here.'},`;
+  let p=mv.querySelector('.pin.new');if(!p){p=document.createElement('button');p.className='pin new';p.slot='hotspot-new';p.textContent='+';mv.appendChild(p)}
+  p.dataset.position=pos;p.dataset.normal=nor;mv.updateHotspot({name:'hotspot-new',position:pos,normal:nor});
+});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(code.textContent);$('copied').textContent='Copied'}catch(e){$('copied').textContent='Select the text and copy it'}});
+show((location.hash||'').slice(1));
+window.addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(!cur||id!==cur.id)show(id)});
+}
+</script>
+</body>
+</html>
